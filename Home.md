@@ -12,7 +12,7 @@ Welcome to the cppknife wiki!
 
 - [Overview](searchengine.md)
 - [Basic Statements](basic_statements.md)
-- [Buffer/File Statements](ses-buffer-files)
-- [Search Movement Statements](ses-search-movement)
-- [Functions](ses-functions)
+- [Buffer/File Statements](file_statement.md)
+- [Search Movement Statements](search_statements.md)
+- [Functions](funtions.md)
 
