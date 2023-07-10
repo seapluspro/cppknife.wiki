@@ -10,8 +10,8 @@ Welcome to the cppknife wiki!
 
 ## Documentation of the Search Engine Script Language
 
-- [Overview](ses-overview)
-- [Basic Statements](ses-basics)
+- [Overview](searchengine.md)
+- [Basic Statements](basic_statements.md)
 - [Buffer/File Statements](ses-buffer-files)
 - [Search Movement Statements](ses-search-movement)
 - [Functions](ses-functions)
