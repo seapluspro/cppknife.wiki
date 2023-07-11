@@ -1,204 +1,318 @@
-# The Search Engine
+# Basic Statements
 
-## Table of Content
-## Content
-* [The Purpose](#The Purpose)
-* [Script Engine Process](#Script Engine Process)
-* [Script File Structure](#File Structure)
-* [Buffers](#Buffers)
-* [Variables](#Variables)
-* [String Constants](#String Constants)
-* [Positions](#Positions)
-* [Range](#Range)
-* [Conditions](#Conditions)
-* [Statements](#Statements)
+## Chapter Overview
 
-## Content of External Documents
-
+- [Searchengine](searchengine.md)
 - [Basic statements](basic_statements.md)
-	- assert
-	- Assignment
-	- leave
-	- if else endif
-	- script endscript
-	- stop
-	- while endwhile
 - [File and buffer related statements](file_statements.md)
-	- copy
-	- delete
-	- load
-	- log
-	- select
-	- store
 - [Search and replace related statements](search_statements.md)
-    - mark
-	- move
-	- replace
 - [Functions](functions.md)
-	- Scope "buffer"
-	- Scope "math"
-	- Scope "os"
-	- Scope "string"
 
+## Content
 
-## The Purpose
-The script engine implements an interpreter of a text search and manipulation language.
-The language knows variables, sub scripts, and control statements if and while.
+- [assert](basic_statement.md#assert)
+- [Assignment](basic_statement.md#Assignment)
+- [call](basic_statement.md#call)
+- [exit](basic_statement.md#exit)
+- [if else endif](basic_statement.md#if)
+- [leave](basic_statement.md#leave)
+- [script](basic_statement.md#script)
+- [stop](basic_statement.md#stop)
+- [while endwhile](basic_statement.md#while)
 
-## Script Engine Process
-The engine reads a script file and interprets that line by line.
+## assert
 
-It is modular: An script can call other scripts. You can define also scripts inside a script.
+Tests the existence of variables or buffers. If one does not exist than an error occurs.
 
-## Script File Structure
-The file is a sequence of statements, empty lines and comments.
+__Note__: the variables must be noted by their identifiers, not as '$(&lt;id>).
 
-- An __empty line__ is a line containing whitespaces only.
-- A __comment__ is a line starting with '#'.
-- A __statement__ owns always a startline and possibly more following lines.
-  - A startline starts with a key word (name of the statement) followed by parameters divided by blanks.
-  - The key word can be preceeded by whitespaces. 
-  - A following line starts with the '+'. Note: the '+' is not part of the content.
+### Syntax
 
-## Buffers
-- A buffer is a amount of lines.
-- A buffer has a name (alphanumeric) and a content (a list of lines)
-- Each script can have any number of local buffers.
-- There are any number of global buffers. The name of the global buffers starts with '_'.
-- The content of a buffer can be addressed in the script by ~&lt;name&gt;
-- Additionally a part of a buffer can be addressed: 
-  - a single line: ~&lt;name&gt;:&lt;line_number>
-  - line numbers starts with 1
-  - a range of lines: ~&lt;name&gt;:&lt;start>-&lt;end> The end line is included. if &lt;end> &lt; 0: it is relative to the end. -1: last line
-  - a range of lines: ~&lt;name&gt;:&lt;start>:&lt<count>
-  - &lt;start> is a start position
-  - &lt;end> is an end position (exclusive)
-  - &lt;count> is the number of lines
-  - It is no error to specify more lines than available.
-- The context defines whether the buffer name is meaned or the buffer contents.
+    assert <variable-or-buffer1> [<variable-or-buffer2>...]]
 
-There are builtin buffers:
-- ~_main: the main text buffer of the search engine
+### Parameters
+
+- __variable-or-bufferN__: the name of a variable or the name of a buffer
 
 ### Examples
-    load ~csv "data.csv"
-    log ~csv:1-3
-    log ~csv:$(start):$(count)
 
-## Variables
-Variables are "named values". There are local variables, only known and accessible in the script,
-and global variables, accessable in all scripts. Global variables starts with "$_".
-- A variable has a name (alphanumeric).
-- A variable stores a simple value, e.g a line number.
-- The value of the variable is expressed by $(&lt;name>).
-- If the statement name ends with "!" the variable can be in any position of a statement. It will be replaced by its value before the statement is interpreted.
-- A variable will be defined by the assignment statement: __&lt;name> = &lt;text>__ or __&lt;name> := &lt;numeric-expression>__
+    assert ~csv name age _verbose
 
-### Predefined Variables:
-__*Note__: the predefined global variables starts with two underlines.
+## Assignment
 
-- $(__line): the current line (1-based): 1..N
-- $(__line0): the current line (0-based): 0..N-1 
-- $(__column): the current column (1-based: 1..M
-- $(__column0): the current column (0-based): 0..M-1
-- $(__lines): the count of lines of the current buffer
-- $(__position): the current position, e.g. "3:29"
-- $(__mark): the current mark, e.g. "24:3"
-- $(__start): the start position of the last search. Undefined if no hit.
-- $(__end): the position behind the last search. Undefined if no hit.
-- $(__hit): the result of the last search statement: empty string if not found, the found string otherwise
-- $(__length): the length of $(hit). 0 if there was no hit.
-- $(__buffer): the name of the current buffer
-- $(__file): the filename of the current buffer
-- $(__date): the current date, e.g. 2023.01.25
-- $(__time): the current time, e.g. 22:44
+An assignment defines a variable. There are three alternatives:
 
-### Interpolated script lines
-The lines in the script may contain variable names at any position. These will be replaced by the value of the variable before the 
-"normal" processing of the line starts. This is called __interpolation of the line__.
+- &lt;name> = &lt;text>
+    - This assigns the text to the variable
+    - Text may be a sequence of strings that will be concatenated
+    - If the keyword __append__ is found the text is appended to the variable (if that exists).
+- &lt;name> ?= &lt;text>
+    - Conditional assignment: the assignment is only done if the variable does not exist.
+    - An existing variable is not changed. 
+- &lt;name> := &lt;numeric_expression>
+	- This assignes the numeric expressions to the variable
+	- A numeric expression is a sequence of numeric operands and operators
+	- In one statement only the operators of one precedence class are allowed
+	- Precedence classes:
+		- Plus and minus: + -
+		- Times and divisions: * (product) / (integer division) : (float division) % (integer modulus)
+	- Allowed: ```$(end) - $(start) + 1```
+	- Not allowed (mixed precedence): ```3 * 4 + 2```
+- Additionally a function may be called: A function has a name &lt;scope>.&lt;function>.
+    - Examples: ```buffer.pop``` ```math.random```
+    - Scopes: buffer math os string
 
-Examples:
-    log "the buffer has $(_lines) lines"
-    $(counter) := $(counter) + $(_lines) + 2
-    if $(counter) > 0
-      move +$(counter)
+### Syntax
+
+    <name> = <text>
+    <name> := <numeric_expression>
+    <name> = <function_name> [<parameters>]
+    <name := function <function_name> [<parameters>]
+    <name> ?= <text>
+
+### Parameters
+
+- __name__: the name of the variable (without ```$()```)
+- __text__: a string or a here document or a buffer.
+- __numeric_expression__: a number or a sum of numbers or a product of numbers.
+- __function_name__: a predefined function like __string.length__
+- __parameters__: a parameter of the function, specific for each predefined function.
+
+### Examples
+
+    start = "3" 
+    end := $(start) + 3
+    file := function os.basename "$(fullname)"
+    data ?= "buffer: " ~data:1-3
+
+## call
+
+Calls a script by its name (internal scripts) or by its filename (external scripts).
+
+Parameters can be written to a buffer. Each line of that buffer must contain an assignment.
+The variable names is a simple identifier, not $(name).
+The right site of the assignment is a string without delimiters, not an expression.
+Do not use additional blanks around the "=".
+
+The other way to define parameters is a sequence of strings with the parameter definitions.
+
+### Syntax
+
+    call <scriptname> [<parameter-buffer>] [<parameter-definition-1 [<parameter-definition-2>]...]
+
+### Parameters
+
+- __scriptname__: an identifier (internal script) or a string: the name of the external script file.
+- __parameter-buffer__: a buffer name: That buffer contains the parameter definitions: each line contains an assignment for one parameter.
+- __parameter-definition-N__: a string with one parameter definition, e.g. "a=3"
+
+### Examples
+
+    copy <<EOS ~parameters
+    name=$(lastName)
+	age=3
+    output=~result
+    EOS
+    call "../basic/login.ses" ~parameters
+    rc = buffer.pop ~result
+    script maximum
+      assert a b
+      if $(b) > $(a)
+        _rc := $(b)
+      else
+        _rc := $(a)
+      endif
+    endscript
+    call maximum "a=7" "b=-3"
+    log "max(7, 3): $(_rc)"
+
+## exit
+
+Finishes the script or all scripts.
+
+If a __returncode__ (a integer between 0 and 255) is given that value is the program exit code.
+
+If the keyword __global__ is given than all running scripts (stacked by the __call__ statement)
+will be stopped, otherwise only the current script.
+
+### Syntax
+
+    exit [<returncode>] [global]
+
+### Parameters
+
+- __returncode__: the program exit code as an integer: 0..255
+- __global__: if that keyword is given than all nested scripts will be finished. Otherwise only the current script is stopped.
+
+### Examples
+
+    if "$(data)" -eq ''
+      log "no more data"
+      exit global
     endif
 
-## String Constants
-* A string constant is a starting delimiter, the content and the trailing delimiter.
-* Starting and trailing delimiters must be equal.
-* The content must not contain the delimiter.
+## if
+
+The __if__ statement consist on three or five parts:
+
+- the if line with the condition
+- a list of statements
+- an optional __else__ statement
+- a list of statements
+- a closing __endif__ statement
+
+The condition is processed. 
+
+If the result is __true__, the following statements are processed
+until an __else__ or an *endif* is found.
+
+If the result is __false__, the lines between the __else__ and the __endif__ statements
+are processed. If no __else__ statement exists nothing is done.
+
+A condition is:
+
+- a string: if empty the condition is false otherwise true
+- a comparison: &lt;left_operand> &lt;operator> &lt;right_operand>
+	- numeric operators: &lt; &lt;= &gt; &gt;= = !=
+	- string operators: -lt (lower than) -le (lower equal) -gt (greater than) -ge (greater equal) -eq (equal) -ne (not equal) 
+	- Operands: &lt;text>
+
+### Syntax
+
+    if <condition>
+      <true-statement-block>
+    endif
+
+    if <condition>
+      <true-statement-block>
+    else
+      <false-statement-block>
+    endif
+
+### Parameters
+
+- __condition__: the condition to inspect: a search, a comparism, a number (0 means __false__) or a string (empty string means __false__).
+- __true-statement-block__: an amount of statements that will be executed if the condition is __true__.
+- __false-statement-block__: an amount of statements that will be executed if the condition is __false__.
 
 ### Examples
-    "Hello world"
-    /a second string with " and ' inside/
 
-## Search String
-There are different possibilities to define a search string:
+    if $(_line) > 10
+      log "too big"
+    endif
+    if $(_search) -ne "person:"
+      log "too big"
+    else
+      log "OK"
+    endif
 
-- s&lt;delimiter>fix_string<delimiter>&lt;flags>: There are no meta characters.
-- r&lt;delimiter>fix_string<delimiter>&lt;flags>: a regular expression
-- m&lt;delimiter>fix_string<delimiter>&lt;flags>: a expression used in shells: '*' means any string '?' a single char.
+## leave
 
+That statements stops a block (inside __if__ or __while__ statements).
 
-Flags:
+It is possible to leave multiple nested blocks if a __count__ is given.
 
-- __i__: ignore case
-- __L__: searches only in the current line
-- __B__: searches backwards
-- __T__: do not change the current position ("temporary")
-- __^__: starts the search at the begin of the current line
-- __$__: starts the search at the end of the current line
-- __<__: starts the search at the begin of the buffer
-- __>__: starts the search at the end of the buffer
+### Syntax
 
-__Search and current position:__
+    leave [<count>] [if <condition>]
 
-If the search starts at the current position (unless one of the flags ^, < > are used).
-If the search is successful the current position is set behind the found hit (unless the flag __T__ (temporary) is used).
-If the search is not successful the position remains unchanged.
+### Parameters
+- __count__: the amount of blocks to leave. Default is 1.
+- __condition__: Only if that condition is __true__ than the leave statement takes place.
 
 ### Examples
-    s"Title"iT
-    r/the\s*title!?/i^
-    m!The*itle!B
 
-### Backward Searches
-When the flag __B__ is used the search is done on the lines below the current position.
-If the string is not found, the current position is not changed.
+    while s/Person:/
+      if s/Adam/
+         leave 2 if s/Smith/
+         log "Adam but not Smith"
+      endif
+    endwhile
 
-### Inline Searches
-When the flag __L__ is used the search is done only in the current line.
+## script
 
-## Position and Mark
+Defines a (sub-)script. That script can be called with __call__ like an external script file.
 
-A position is a location in a buffer, specified by:
+Parameters can be take from a buffer (each line contains an assignment &lt;name>=&lt;value>) 
+or from strings given in the call statement.
 
-- an absolute line number, starting with 1, e.g. 255
-- a relative line number: a sign and a linenumber, e.g. -2, +7
-- a search string defined in a condition ("if" or "while") or the search command
+Example of a parameter buffer:
+    lineNo=3
+    name=Joe
 
-The position can be stored in a variable: Than the format is &lt;line>:&lt;column>, for example "344:12".
+Example of parameters by strings:
+	call myScript "line=123" "greeting=Hello"
 
-There is a special positon named __mark__. Some commands operate from that mark to the current position.
+### Syntax
 
-## Text
-A text is:
-- a buffer content: see above, e.g. ~&lt;buffername>:1-3
-- a string constant: see above, e.g. "Hello world"
+    script <name>
+    <body>
+    endscript
+    
+### Parameters
 
-## Conditions
-The __if__ and the __while__ statement uses a condition. That may be a
+- __name__: the name of the script.
+- __body__: an amount of lines belonging to the script.
 
-- A search expression: The value is __true__ if the search condition has been found: Starting search at the current position.
-  If the search is successful the current position is behind the found hit. If the search is not successful the position remains unchanged.
-- A comparison: Two operands and a operator between that. Example $(value) < 3
-    - numeric operators: == != < <= > >= 
-    - string operators: -eq -ne -lt -le -gt -ge: equal, "not equal" "lower than" "lower equal" "greater than" "greater equal"
-- A single value:
-    - A number: 0 means false, otherwise means __true__.
-    - A string: "" (empty string) means false, otherwise means __true__.
+### Examples
 
+    script sum
+      assert a b
+      _rc := $(a) + $(b)
+    endscript
+    copy <<EOS ~param
+    a=3
+    b=7
+    EOS
+    call sum ~param
+    echo "sum of 3+7: $(_rc)
+    call sum "a=99" "b=-3"
+    echo "sum of 99 and -3: $(_rc)"
 
+## stop
 
- 
+That command stops the script and terminates the script with an error: exit code not equal 0 is set.
+
+### Syntax
+
+    stop [<text>]
+
+### Parameters
+
+- __text__: a string with a message. That is printed to the screen.
+
+### Examples
+
+    stop "+++ missing pattern"
+    stop
+
+## while
+
+A while statement consists of three parts:
+- a starting __while__ statement with condition
+- a block of statements
+- a trailing __endwhile__ statement
+
+The block is executed as long as the condition is __true__.
+
+See [if](#if) for the description of a condition.
+
+### Syntax
+
+    while <condition>
+      <statement-block>
+    endwhile
+
+### Parameters
+
+- __condition__: the condition to inspect: a comparism, a number (0 means __false__) or a string (empty string means __false__).
+- __statement-block__: an amount of lines that will be executed while the condition is __true__.
+
+### Examples
+
+    count := 0
+    while s/person:/
+      count := $(count) + 1
+      move +1
+    endwhile
+    log "$(count) persons found"
