@@ -70,7 +70,7 @@ The file is a sequence of statements, empty lines and comments.
   - a single line: ~&lt;name&gt;:&lt;line_number>
   - line numbers starts with 1
   - a range of lines: ~&lt;name&gt;:&lt;start>-&lt;end> The end line is included. if &lt;end> &lt; 0: it is relative to the end. -1: last line
-  - a range of lines: ~&lt;name&gt;:&lt;start>:&lt<count>
+  - a range of lines: ~&lt;name&gt;:&lt;start>:&lt;count>
   - &lt;start> is a start position
   - &lt;end> is an end position (exclusive)
   - &lt;count> is the number of lines
@@ -118,8 +118,9 @@ The lines in the script may contain variable names at any position. These will b
 "normal" processing of the line starts. This is called __interpolation of the line__.
 
 Examples:
+
     log "the buffer has $(_lines) lines"
-    $(counter) := $(counter) + $(_lines) + 2
+    counter := $(counter) + $(_lines) + 2
     if $(counter) > 0
       move +$(counter)
     endif
@@ -180,7 +181,11 @@ A position is a location in a buffer, specified by:
 
 The position can be stored in a variable: Than the format is &lt;line>:&lt;column>, for example "344:12".
 
-There is a special positon named __mark__. Some commands operate from that mark to the current position.
+There is a special positon named __mark__. It is uses to have a second position to define a range:
+- Search the start of the range
+- Set the mark
+- Search the end of the range
+- Copy or delete from **$(__mark)** to **$(__position)**
 
 ## Text
 A text is:
