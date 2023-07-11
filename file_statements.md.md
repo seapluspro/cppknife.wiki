@@ -4,7 +4,7 @@ The following statements operate on buffers or files.
 ## Chapter Overview
 - [Searchengine](searchengine.md)
 - [Basic statements](basic_statements.md)
-- [File and buffer related statements](file_statements.md)
+- [File and buffer related statements](file_statement.md)
 - [Search and replace related statements](search_statements.md)
 - [Functions](functions.md)
 
